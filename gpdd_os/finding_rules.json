@@ -1,0 +1,71 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "rule_id": "low_dpi",
+      "title_template": "历史基金 DPI 偏低",
+      "risk_level": "中",
+      "condition": "dpi < threshold",
+      "default_threshold": 0.5,
+      "overrides": {
+        "early_stage_vc": 0.3,
+        "growth_equity": 0.6,
+        "buyout": 0.8
+      },
+      "basis_template": "{fund_name} DPI 为 {value:.2f}，低于 {threshold} 的初步关注阈值。",
+      "recommendation": "建议进一步关注历史基金退出进度、未退出项目估值质量及后续退出计划。",
+      "related_section": "目标基金管理人投资情况",
+      "enabled": true
+    },
+    {
+      "rule_id": "high_moc",
+      "title_template": "历史基金 MOC 异常偏高",
+      "risk_level": "中",
+      "condition": "moc > threshold",
+      "default_threshold": 5.0,
+      "overrides": {},
+      "basis_template": "{fund_name} MOC 为 {value:.2f}，超过 {threshold} 的关注阈值，需核实估值合理性。",
+      "recommendation": "建议核实 NAV 和分配金额的计算依据，确认是否存在估值虚高或数据错误。",
+      "related_section": "目标基金管理人投资情况",
+      "enabled": true
+    },
+    {
+      "rule_id": "low_moc",
+      "title_template": "历史基金 MOC 异常偏低",
+      "risk_level": "高",
+      "condition": "moc < threshold",
+      "default_threshold": 0.5,
+      "overrides": {},
+      "basis_template": "{fund_name} MOC 为 {value:.2f}，低于 {threshold}，表明投资回报严重不足。",
+      "recommendation": "建议详细分析亏损项目原因，评估管理人的投资判断和风控能力。",
+      "related_section": "目标基金管理人投资情况",
+      "enabled": true
+    },
+    {
+      "rule_id": "slow_paid_in",
+      "title_template": "实缴进度滞后",
+      "risk_level": "中",
+      "condition": "ratio < threshold",
+      "default_threshold": 0.4,
+      "overrides": {},
+      "basis_template": "{fund_name} 实缴/认缴比例为 {value:.0%}，低于 {threshold:.0%}，可能存在募集困难或 LP 违约风险。",
+      "recommendation": "建议了解实缴进度滞后原因，关注 LP 出资意愿和基金实际可投资金额。",
+      "related_section": "目标基金管理人投资情况",
+      "enabled": true
+    },
+    {
+      "rule_id": "high_concentration",
+      "title_template": "项目集中度过高",
+      "risk_level": "中",
+      "condition": "max_ratio > threshold",
+      "default_threshold": 0.3,
+      "overrides": {
+        "early_stage_vc": 0.4
+      },
+      "basis_template": "{fund_name} 中 {project_name} 单项目投资占比 {value:.0%}，超过 {threshold:.0%} 集中度阈值。",
+      "recommendation": "建议关注单一项目风险敞口，评估管理人的分散化投资策略执行情况。",
+      "related_section": "目标基金管理人投资情况",
+      "enabled": true
+    }
+  ]
+}

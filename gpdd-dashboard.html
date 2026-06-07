@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GPDD 尽调作业工作台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans SC', 'sans-serif'],
+          },
+          colors: {
+            primary: { 50: '#f0f9ff', 100: '#e0f2fe', 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1' },
+            slate: { 850: '#1e293b' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', 'Noto Sans SC', sans-serif; }
+    .nav-item { transition: all 0.15s ease; }
+    .nav-item:hover { background-color: rgba(255,255,255,0.08); }
+    .nav-item.active { background-color: rgba(255,255,255,0.12); border-right: 3px solid #0ea5e9; }
+    .card-hover { transition: all 0.2s ease; }
+    .card-hover:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .fade-in { animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .table-row { transition: background-color 0.15s ease; }
+    .table-row:hover { background-color: #f8fafc; }
+    .progress-bar { transition: width 0.5s ease; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 9999px; font-weight: 500; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-gray-200 h-14 flex items-center justify-between px-6 fixed top-0 left-0 right-0 z-50">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+      </div>
+      <h1 class="font-semibold text-gray-900 text-lg tracking-tight">GPDD 尽调作业系统</h1>
+      <span id="phase-badge" class="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded ml-2">Phase 1</span>
+      <span id="data-source-badge" class="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded ml-2 hidden">演示数据</span>
+    </div>
+    <div class="flex items-center gap-4">
+      <div class="text-sm text-gray-500">
+        <span id="header-client" class="font-medium text-gray-700">创新工场</span> · <span id="header-project">财务尽调</span>
+      </div>
+      <div class="h-4 w-px bg-gray-300"></div>
+      <div class="flex items-center gap-2">
+        <span class="status-dot bg-green-500"></span>
+        <span class="text-sm text-gray-600">系统就绪</span>
+      </div>
+      <button class="bg-primary-600 hover:bg-primary-700 text-white text-sm px-4 py-1.5 rounded-lg transition-colors" onclick="runFullPipeline()">
+        运行全量分析
+      </button>
+    </div>
+  </header>
+
+  <div class="flex pt-14 h-screen">
+    <!-- Sidebar -->
+    <aside class="w-56 bg-slate-850 text-gray-300 flex flex-col fixed h-full">
+      <div class="p-4">
+        <div class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-3 px-2">项目流程</div>
+        <nav class="space-y-0.5">
+          <a href="#" class="nav-item active flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm" onclick="showSection('overview', this)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+            项目概览
+          </a>
+          <a href="#" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm" onclick="showSection('dataroom', this)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"></path></svg>
+            资料室
+            <span id="nav-dataroom-badge" class="ml-auto bg-primary-600 text-white text-xs px-1.5 py-0.5 rounded-full min-w-[18px] text-center hidden">0</span>
+          </a>
+          <a href="#" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm" onclick="showSection('funds', this)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            基金数据
+          </a>
+          <a href="#" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm" onclick="showSection('projects', this)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+            项目数据
+          </a>
+          <a href="#" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm" onclick="showSection('calculations', this)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+            业绩复算
+          </a>
+          <a href="#" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm" onclick="showSection('findings', this)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            风险发现
+            <span id="nav-findings-badge" class="ml-auto bg-amber-500 text-white text-xs px-1.5 py-0.5 rounded-full min-w-[18px] text-center hidden">0</span>
+          </a>
+          <a href="#" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm" onclick="showSection('financials', this)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3v18h18M9 17V9m4 8V5m4 12v-3"></path></svg>
+            财务报表
+            <span id="nav-financials-badge" class="ml-auto bg-purple-600 text-white text-xs px-1.5 py-0.5 rounded-full min-w-[18px] text-center hidden">0</span>
+          </a>
+          <a href="#" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm" onclick="showSection('report', this)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            报告
+          </a>
+          <a href="#" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm" onclick="showSection('slides', this)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5h16v10H4V5zm0 14h16M9 19l3 2 3-2"></path></svg>
+            幻灯片
+            <span id="nav-slides-badge" class="ml-auto bg-primary-600 text-white text-xs px-1.5 py-0.5 rounded-full min-w-[18px] text-center hidden">0</span>
+          </a>
+          <a href="#" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm" onclick="showSection('settings', this)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.591 1.067c1.527-.94 3.317.85 2.378 2.378a1.724 1.724 0 001.066 2.591c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.591c.94 1.527-.85 3.317-2.378 2.378a1.724 1.724 0 00-2.591 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.591-1.066c-1.527.94-3.317-.85-2.378-2.378a1.724 1.724 0 00-1.066-2.591c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.591c-.94-1.527.85-3.317 2.378-2.378.996.608 2.296.07 2.591-1.066zM15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+            系统设置
+          </a>
+        </nav>
+      </div>
+
+      <div class="mt-auto p-4 border-t border-gray-700">
+        <div class="text-xs text-gray-500 mb-2">系统状态</div>
+        <div class="space-y-2" id="sidebar-status">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-gray-400">资料解析</span>
+            <span class="text-green-400" id="status-extract">就绪</span>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-gray-400">复算引擎</span>
+            <span class="text-green-400" id="status-calculate">就绪</span>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-gray-400">幻灯片生成</span>
+            <span class="text-gray-500" id="status-slides">未运行</span>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-gray-400">LLM 助手</span>
+            <span class="text-gray-500" id="status-llm">Mock</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 ml-56 overflow-auto">
+
+      <!-- SECTION: Overview -->
+      <div id="section-overview" class="section-content p-6 fade-in">
+        <div class="mb-6">
+          <h2 class="text-2xl font-bold text-gray-900">项目概览</h2>
+          <p class="text-gray-500 mt-1">创新工场财务尽调项目 · 报告日 2026-06-07</p>
+        </div>
+
+        <!-- Progress Cards -->
+        <div class="grid grid-cols-4 gap-4 mb-6">
+          <div class="bg-white rounded-xl border border-gray-200 p-4 card-hover">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm text-gray-500">资料完整度</span>
+              <span class="badge bg-blue-50 text-blue-700" id="progress-dataroom-text">0%</span>
+            </div>
+            <div class="w-full bg-gray-100 rounded-full h-2">
+              <div id="progress-dataroom" class="progress-bar bg-blue-500 h-2 rounded-full" style="width: 0%"></div>
+            </div>
+            <p class="text-xs text-gray-400 mt-2"><span id="ppc-received">0</span> / <span id="ppc-total">0</span> 项资料已匹配</p>
+          </div>
+
+          <div class="bg-white rounded-xl border border-gray-200 p-4 card-hover">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm text-gray-500">基金业绩复算</span>
+              <span class="badge bg-green-50 text-green-700">已完成</span>
+            </div>
+            <div class="text-2xl font-bold text-gray-900 mt-1">3<span class="text-sm font-normal text-gray-500">支基金</span></div>
+            <p class="text-xs text-gray-400 mt-1">MOC / DPI / TVPI / IRR</p>
+          </div>
+
+          <div class="bg-white rounded-xl border border-gray-200 p-4 card-hover">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm text-gray-500">风险发现</span>
+              <span class="badge bg-amber-50 text-amber-700" id="finding-count-badge">0 项</span>
+            </div>
+            <div class="text-2xl font-bold text-gray-900 mt-1" id="finding-count-display">0</div>
+            <p class="text-xs text-gray-400 mt-1">待审阅</p>
+          </div>
+
+          <div class="bg-white rounded-xl border border-gray-200 p-4 card-hover">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm text-gray-500">报告进度</span>
+              <span class="badge bg-gray-100 text-gray-600">骨架阶段</span>
+            </div>
+            <div class="text-2xl font-bold text-gray-900 mt-1">7<span class="text-sm font-normal text-gray-500">个章节</span></div>
+            <p class="text-xs text-gray-400 mt-1">等待人工填充</p>
+          </div>
+        </div>
+
+        <!-- Pipeline Status -->
+        <div class="bg-white rounded-xl border border-gray-200 p-6 mb-6">
+          <h3 class="font-semibold text-gray-900 mb-4">处理流程</h3>
+          <div class="flex items-center">
+            <div class="flex flex-col items-center" id="step-1">
+              <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center border-2 border-gray-200">
+                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"></path></svg>
+              </div>
+              <span class="text-xs mt-2 text-gray-500">资料盘点</span>
+            </div>
+            <div class="flex-1 h-0.5 bg-gray-200 mx-2" id="line-1"></div>
+            <div class="flex flex-col items-center" id="step-2">
+              <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center border-2 border-gray-200">
+                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+              </div>
+              <span class="text-xs mt-2 text-gray-500">内容抽取</span>
+            </div>
+            <div class="flex-1 h-0.5 bg-gray-200 mx-2" id="line-2"></div>
+            <div class="flex flex-col items-center" id="step-3">
+              <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center border-2 border-gray-200">
+                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+              </div>
+              <span class="text-xs mt-2 text-gray-500">业绩复算</span>
+            </div>
+            <div class="flex-1 h-0.5 bg-gray-200 mx-2" id="line-3"></div>
+            <div class="flex flex-col items-center" id="step-4">
+              <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center border-2 border-gray-200">
+                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+              </div>
+              <span class="text-xs mt-2 text-gray-500">风险发现</span>
+            </div>
+            <div class="flex-1 h-0.5 bg-gray-200 mx-2" id="line-4"></div>
+            <div class="flex flex-col items-center" id="step-5">
+              <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center border-2 border-gray-200">
+                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+              </div>
+              <span class="text-xs mt-2 text-gray-500">报告生成</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step Summary Panel (T9) -->
+        <div class="bg-white rounded-xl border border-gray-200 p-5 mb-6" id="step-summary-panel">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-gray-900">流水线执行摘要</h3>
+            <span class="text-xs text-gray-500" id="step-summary-meta">尚未运行</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3" id="step-summary-list">
+            <div class="text-sm text-gray-400 col-span-2 p-3 border border-dashed border-gray-200 rounded-lg text-center">
+              运行管道后将展示每个步骤的成功/失败/错误明细
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="bg-white rounded-xl border border-gray-200 p-5">
+            <h4 class="font-semibold text-gray-900 mb-3">最近活动</h4>
+            <div class="space-y-3 text-sm" id="activity-list">
+              <div class="flex items-center gap-3 text-gray-500">
+                <div class="w-2 h-2 rounded-full bg-gray-300"></div>
+                <span>暂无活动记录</span>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white rounded-xl border border-gray-200 p-5">
+            <h4 class="font-semibold text-gray-900 mb-3">待处理事项</h4>
+            <div class="space-y-2" id="todo-list">
+              <div class="flex items-center justify-between p-2.5 rounded-lg border border-dashed border-gray-300">
+                <span class="text-sm text-gray-500">运行全量分析以生成数据</span>
+                <button class="text-xs bg-primary-50 text-primary-700 px-2 py-1 rounded" onclick="runFullPipeline()">开始</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION: Data Room -->
+      <div id="section-dataroom" class="section-content p-6 hidden fade-in">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-gray-900">资料室</h2>
+            <p class="text-gray-500 mt-1">已盘点 <span id="file-count">0</span> 个文件 · <span id="bucket-count">0</span> 个分类</p>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" placeholder="搜索文件..." class="border border-gray-300 rounded-lg px-3 py-2 text-sm w-56" id="file-search" oninput="filterFiles()">
+            <select class="border border-gray-300 rounded-lg px-3 py-2 text-sm" id="bucket-filter" onchange="filterFiles()">
+              <option value="">全部分类</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- PPC Status -->
+        <div class="bg-white rounded-xl border border-gray-200 p-5 mb-6">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-gray-900">PPC 资料需求清单</h3>
+            <span class="badge bg-blue-50 text-blue-700" id="ppc-status">未解析</span>
+          </div>
+          <div class="grid grid-cols-3 gap-4 text-center">
+            <div class="p-3 bg-green-50 rounded-lg">
+              <div class="text-2xl font-bold text-green-700" id="ppc-received-count">0</div>
+              <div class="text-xs text-green-600">已收到</div>
+            </div>
+            <div class="p-3 bg-amber-50 rounded-lg">
+              <div class="text-2xl font-bold text-amber-700" id="ppc-missing-count">0</div>
+              <div class="text-xs text-amber-600">缺失</div>
+            </div>
+            <div class="p-3 bg-gray-50 rounded-lg">
+              <div class="text-2xl font-bold text-gray-700" id="ppc-unclear-count">0</div>
+              <div class="text-xs text-gray-600">不明确</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- File List -->
+        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th class="text-left px-4 py-3 font-medium text-gray-600">文件名</th>
+                <th class="text-left px-4 py-3 font-medium text-gray-600">分类</th>
+                <th class="text-left px-4 py-3 font-medium text-gray-600">大小</th>
+                <th class="text-left px-4 py-3 font-medium text-gray-600">状态</th>
+                <th class="text-left px-4 py-3 font-medium text-gray-600">PPC匹配</th>
+              </tr>
+            </thead>
+            <tbody id="file-table-body">
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION: Funds -->
+      <div id="section-funds" class="section-content p-6 hidden fade-in">
+        <div class="mb-6">
+          <h2 class="text-2xl font-bold text-gray-900">基金数据</h2>
+          <p class="text-gray-500 mt-1">管理人提供的基金业绩与系统复算结果对比</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 mb-6" id="fund-cards">
+        </div>
+
+        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+          <div class="px-4 py-3 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+            <h3 class="font-semibold text-gray-900">基金业绩对比</h3>
+            <span class="text-xs text-gray-500">单位：万元 / 倍数</span>
+          </div>
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th class="text-left px-4 py-3 font-medium text-gray-600">基金名称</th>
+                <th class="text-right px-4 py-3 font-medium text-gray-600">认缴规模</th>
+                <th class="text-right px-4 py-3 font-medium text-gray-600">实缴规模</th>
+                <th class="text-right px-4 py-3 font-medium text-gray-600">投资金额</th>
+                <th class="text-right px-4 py-3 font-medium text-gray-600">已分配</th>
+                <th class="text-right px-4 py-3 font-medium text-gray-600">NAV</th>
+                <th class="text-right px-4 py-3 font-medium text-gray-600">DPI</th>
+                <th class="text-right px-4 py-3 font-medium text-gray-600">MOC</th>
+                <th class="text-right px-4 py-3 font-medium text-gray-600">TVPI</th>
+              </tr>
+            </thead>
+            <tbody id="fund-table-body">
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION: Projects -->
+      <div id="section-projects" class="section-content p-6 hidden fade-in">
+        <div class="mb-6">
+          <h2 class="text-2xl font-bold text-gray-900">项目数据</h2>
+          <p class="text-gray-500 mt-1">投资项目明细与业绩</p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+          <div class="px-4 py-3 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+            <h3 class="font-semibold text-gray-900">投资项目明细</h3>
+            <div class="flex gap-2">
+              <input type="text" placeholder="搜索项目..." class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm w-48" id="project-search" oninput="filterProjects()">
+              <select class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm" id="fund-filter" onchange="filterProjects()">
+                <option value="">全部基金</option>
+              </select>
+            </div>
+          </div>
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th class="text-left px-4 py-3 font-medium text-gray-600">项目名称</th>
+                <th class="text-left px-4 py-3 font-medium text-gray-600">所属基金</th>
+                <th class="text-right px-4 py-3 font-medium text-gray-600">投资金额</th>
+                <th class="text-right px-4 py-3 font-medium text-gray-600">最新价值</th>
+                <th class="text-right px-4 py-3 font-medium text-gray-600">MOC</th>
+                <th class="text-left px-4 py-3 font-medium text-gray-600">状态</th>
+              </tr>
+            </thead>
+            <tbody id="project-table-body">
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION: Calculations -->
+      <div id="section-calculations" class="section-content p-6 hidden fade-in">
+        <div class="mb-6">
+          <h2 class="text-2xl font-bold text-gray-900">业绩复算</h2>
+          <p class="text-gray-500 mt-1">系统复算指标与原始数据勾稽</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 mb-6">
+          <div class="bg-white rounded-xl border border-gray-200 p-5">
+            <h3 class="font-semibold text-gray-900 mb-3">复算引擎状态</h3>
+            <div class="space-y-2" id="calc-engines">
+              <div class="flex items-center justify-between py-2 border-b border-gray-100">
+                <span class="text-sm">基金业绩复算</span>
+                <span class="badge bg-green-50 text-green-700">已运行</span>
+              </div>
+              <div class="flex items-center justify-between py-2 border-b border-gray-100">
+                <span class="text-sm">项目业绩复算</span>
+                <span class="badge bg-green-50 text-green-700">已运行</span>
+              </div>
+              <div class="flex items-center justify-between py-2 border-b border-gray-100">
+                <span class="text-sm">管理费复算</span>
+                <span class="badge bg-gray-100 text-gray-500">Phase 2</span>
+              </div>
+              <div class="flex items-center justify-between py-2 border-b border-gray-100">
+                <span class="text-sm">资本账户复算</span>
+                <span class="badge bg-gray-100 text-gray-500">Phase 2</span>
+              </div>
+              <div class="flex items-center justify-between py-2">
+                <span class="text-sm">估值复核</span>
+                <span class="badge bg-gray-100 text-gray-500">Phase 3</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-gray-200 p-5">
+            <h3 class="font-semibold text-gray-900 mb-3">数据勾稽检查</h3>
+            <div class="space-y-2" id="reconciliation">
+              <div class="flex items-start gap-2 py-2 border-b border-gray-100">
+                <span class="status-dot bg-green-500 mt-1.5 flex-shrink-0"></span>
+                <div>
+                  <div class="text-sm">基金实缴合计 = LP实缴加总</div>
+                  <div class="text-xs text-gray-400">勾稽通过</div>
+                </div>
+              </div>
+              <div class="flex items-start gap-2 py-2 border-b border-gray-100">
+                <span class="status-dot bg-green-500 mt-1.5 flex-shrink-0"></span>
+                <div>
+                  <div class="text-sm">基金投资金额 = 项目明细加总</div>
+                  <div class="text-xs text-gray-400">勾稽通过</div>
+                </div>
+              </div>
+              <div class="flex items-start gap-2 py-2 border-b border-gray-100">
+                <span class="status-dot bg-amber-500 mt-1.5 flex-shrink-0"></span>
+                <div>
+                  <div class="text-sm">NAV = 已投金额 + 未退出估值 - 费用</div>
+                  <div class="text-xs text-amber-600">差异 12.3 万元，建议复核</div>
+                </div>
+              </div>
+              <div class="flex items-start gap-2 py-2">
+                <span class="status-dot bg-gray-300 mt-1.5 flex-shrink-0"></span>
+                <div>
+                  <div class="text-sm">管理费计算 = LPA条款约定</div>
+                  <div class="text-xs text-gray-400">Phase 2 启用</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-gray-200 p-5 mb-6">
+          <h3 class="font-semibold text-gray-900 mb-3">复算详情</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm" id="calc-detail-table">
+              <thead class="bg-gray-50 border-b border-gray-200">
+                <tr>
+                  <th class="text-left px-4 py-3 font-medium text-gray-600">基金</th>
+                  <th class="text-right px-4 py-3 font-medium text-gray-600">指标</th>
+                  <th class="text-right px-4 py-3 font-medium text-gray-600">管理人提供</th>
+                  <th class="text-right px-4 py-3 font-medium text-gray-600">系统复算</th>
+                  <th class="text-right px-4 py-3 font-medium text-gray-600">差异</th>
+                  <th class="text-center px-4 py-3 font-medium text-gray-600">状态</th>
+                </tr>
+              </thead>
+              <tbody id="calc-detail-body">
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Management Fee Calculator (T11) -->
+        <div class="bg-white rounded-xl border border-gray-200 p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-semibold text-gray-900">管理费复算</h3>
+            <span class="badge bg-blue-50 text-blue-700">交互式</span>
+          </div>
+          <div class="grid grid-cols-4 gap-3 mb-4">
+            <div>
+              <label class="text-xs text-gray-500 mb-1 block">认缴规模（万元）</label>
+              <input type="number" id="mf-committed" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" value="50000" oninput="calcManagementFee()">
+            </div>
+            <div>
+              <label class="text-xs text-gray-500 mb-1 block">实缴规模（万元）</label>
+              <input type="number" id="mf-paidin" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" value="40000" oninput="calcManagementFee()">
+            </div>
+            <div>
+              <label class="text-xs text-gray-500 mb-1 block">年费率（%）</label>
+              <input type="number" id="mf-rate" step="0.1" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" value="2.0" oninput="calcManagementFee()">
+            </div>
+            <div>
+              <label class="text-xs text-gray-500 mb-1 block">递减步幅（%/年）</label>
+              <input type="number" id="mf-stepdown" step="0.1" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" value="0.2" oninput="calcManagementFee()">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3 mb-4">
+            <div>
+              <label class="text-xs text-gray-500 mb-1 block">投资期（年）</label>
+              <input type="number" id="mf-invperiod" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" value="3" oninput="calcManagementFee()">
+            </div>
+            <div>
+              <label class="text-xs text-gray-500 mb-1 block">基金存续期（年）</label>
+              <input type="number" id="mf-totalyears" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" value="7" oninput="calcManagementFee()">
+            </div>
+          </div>
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th class="text-left px-4 py-2 font-medium text-gray-600">年度</th>
+                <th class="text-left px-4 py-2 font-medium text-gray-600">计费基础</th>
+                <th class="text-right px-4 py-2 font-medium text-gray-600">基础金额</th>
+                <th class="text-right px-4 py-2 font-medium text-gray-600">费率</th>
+                <th class="text-right px-4 py-2 font-medium text-gray-600">管理费（万元）</th>
+              </tr>
+            </thead>
+            <tbody id="mf-schedule-body"></tbody>
+            <tfoot class="bg-gray-50 border-t border-gray-200">
+              <tr>
+                <td colspan="4" class="px-4 py-2 text-right font-medium text-gray-600">合计</td>
+                <td class="px-4 py-2 text-right font-semibold" id="mf-total">-</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION: Findings -->
+      <div id="section-findings" class="section-content p-6 hidden fade-in">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-gray-900">风险发现</h2>
+            <p class="text-gray-500 mt-1">系统生成的异常发现，待人工审阅确认</p>
+          </div>
+          <div class="flex gap-2">
+            <button class="border border-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm hover:bg-gray-50" onclick="filterFindings('all')">全部</button>
+            <button class="border border-red-200 text-red-700 px-4 py-2 rounded-lg text-sm hover:bg-red-50" onclick="filterFindings('高')">高风险</button>
+            <button class="border border-amber-200 text-amber-700 px-4 py-2 rounded-lg text-sm hover:bg-amber-50" onclick="filterFindings('中')">中风险</button>
+            <button class="border border-blue-200 text-blue-700 px-4 py-2 rounded-lg text-sm hover:bg-blue-50" onclick="filterFindings('低')">低风险</button>
+          </div>
+        </div>
+
+        <div class="space-y-3" id="findings-list">
+        </div>
+      </div>
+
+      <!-- SECTION: Financials (T8) -->
+      <div id="section-financials" class="section-content p-6 hidden fade-in">
+        <div class="mb-6">
+          <h2 class="text-2xl font-bold text-gray-900">财务报表</h2>
+          <p class="text-gray-500 mt-1">从财报 Excel 自动抽取的资产负债表、利润表、现金流量表</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 mb-6">
+          <div class="bg-white rounded-xl border border-gray-200 p-4">
+            <div class="text-sm text-gray-500 mb-1">资产负债表</div>
+            <div class="text-2xl font-bold text-gray-900" id="bs-count">0</div>
+            <div class="text-xs text-gray-400">份记录</div>
+          </div>
+          <div class="bg-white rounded-xl border border-gray-200 p-4">
+            <div class="text-sm text-gray-500 mb-1">利润表</div>
+            <div class="text-2xl font-bold text-gray-900" id="is-count">0</div>
+            <div class="text-xs text-gray-400">份记录</div>
+          </div>
+          <div class="bg-white rounded-xl border border-gray-200 p-4">
+            <div class="text-sm text-gray-500 mb-1">现金流量表</div>
+            <div class="text-2xl font-bold text-gray-900" id="cf-count">0</div>
+            <div class="text-xs text-gray-400">份记录</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden mb-6">
+          <div class="px-4 py-3 border-b border-gray-200 bg-gray-50">
+            <h3 class="font-semibold text-gray-900">资产负债表</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-gray-50 border-b border-gray-200">
+                <tr>
+                  <th class="text-left px-4 py-3 font-medium text-gray-600">主体</th>
+                  <th class="text-right px-4 py-3 font-medium text-gray-600">总资产</th>
+                  <th class="text-right px-4 py-3 font-medium text-gray-600">总负债</th>
+                  <th class="text-right px-4 py-3 font-medium text-gray-600">所有者权益</th>
+                  <th class="text-right px-4 py-3 font-medium text-gray-600">流动资产</th>
+                  <th class="text-right px-4 py-3 font-medium text-gray-600">货币资金</th>
+                  <th class="text-left px-4 py-3 font-medium text-gray-600">数据来源</th>
+                </tr>
+              </thead>
+              <tbody id="bs-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden mb-6">
+          <div class="px-4 py-3 border-b border-gray-200 bg-gray-50">
+            <h3 class="font-semibold text-gray-900">利润表</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-gray-50 border-b border-gray-200">
+                <tr>
+                  <th class="text-left px-4 py-3 font-medium text-gray-600">主体</th>
+                  <th class="text-right px-4 py-3 font-medium text-gray-600">营业收入</th>
+                  <th class="text-right px-4 py-3 font-medium text-gray-600">营业成本</th>
+                  <th class="text-right px-4 py-3 font-medium text-gray-600">营业利润</th>
+                  <th class="text-right px-4 py-3 font-medium text-gray-600">净利润</th>
+                  <th class="text-right px-4 py-3 font-medium text-gray-600">管理费收入</th>
+                  <th class="text-left px-4 py-3 font-medium text-gray-600">数据来源</th>
+                </tr>
+              </thead>
+              <tbody id="is-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+          <div class="px-4 py-3 border-b border-gray-200 bg-gray-50">
+            <h3 class="font-semibold text-gray-900">现金流量表</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-gray-50 border-b border-gray-200">
+                <tr>
+                  <th class="text-left px-4 py-3 font-medium text-gray-600">主体</th>
+                  <th class="text-right px-4 py-3 font-medium text-gray-600">经营活动现金流</th>
+                  <th class="text-right px-4 py-3 font-medium text-gray-600">投资活动现金流</th>
+                  <th class="text-right px-4 py-3 font-medium text-gray-600">筹资活动现金流</th>
+                  <th class="text-right px-4 py-3 font-medium text-gray-600">现金净增加</th>
+                  <th class="text-left px-4 py-3 font-medium text-gray-600">数据来源</th>
+                </tr>
+              </thead>
+              <tbody id="cf-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION: Report -->
+      <div id="section-report" class="section-content p-6 hidden fade-in">
+        <div class="mb-6">
+          <h2 class="text-2xl font-bold text-gray-900">报告</h2>
+          <p class="text-gray-500 mt-1">报告骨架与生成状态</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 mb-6">
+          <div class="col-span-2 bg-white rounded-xl border border-gray-200 p-5">
+            <h3 class="font-semibold text-gray-900 mb-4">报告章节</h3>
+            <div class="space-y-2" id="report-sections">
+            </div>
+          </div>
+          <div class="space-y-4">
+            <div class="bg-white rounded-xl border border-gray-200 p-5">
+              <h3 class="font-semibold text-gray-900 mb-3">导出选项</h3>
+              <div class="space-y-2">
+                <button class="w-full text-left px-3 py-2.5 rounded-lg border border-gray-200 text-sm hover:bg-gray-50 flex items-center gap-2" onclick="alert('Phase 1 仅支持骨架导出')">
+                  <svg class="w-4 h-4 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"></path></svg>
+                  导出 PPT 骨架
+                  <span class="ml-auto text-xs text-gray-400">Phase 2</span>
+                </button>
+                <button class="w-full text-left px-3 py-2.5 rounded-lg border border-gray-200 text-sm hover:bg-gray-50 flex items-center gap-2" onclick="alert('Phase 1 仅支持骨架导出')">
+                  <svg class="w-4 h-4 text-blue-500" fill="currentColor" viewBox="0 0 20 20"><path d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"></path></svg>
+                  导出 Word 骨架
+                  <span class="ml-auto text-xs text-gray-400">Phase 2</span>
+                </button>
+                <button class="w-full text-left px-3 py-2.5 rounded-lg border border-gray-200 text-sm hover:bg-gray-50 flex items-center gap-2" onclick="exportMarkdown()">
+                  <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                  导出 Markdown 骨架
+                  <span class="ml-auto badge bg-green-50 text-green-700">可用</span>
+                </button>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl border border-gray-200 p-5">
+              <h3 class="font-semibold text-gray-900 mb-3">报告统计</h3>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between">
+                  <span class="text-gray-500">章节数</span>
+                  <span class="font-medium">7</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-500">已填充</span>
+                  <span class="font-medium text-amber-600">0</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-500">引用发现</span>
+                  <span class="font-medium" id="report-finding-count">0</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-500">开放问题</span>
+                  <span class="font-medium text-amber-600">3</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION: Slides (T2-T4) -->
+      <div id="section-slides" class="section-content p-6 hidden fade-in">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-gray-900">幻灯片</h2>
+            <p class="text-gray-500 mt-1">报告中间件生成的 16:9 HTML 幻灯片预览</p>
+          </div>
+          <div class="flex gap-2 text-xs text-gray-500">
+            <span>共 <span class="font-semibold text-gray-700" id="slide-total-count">0</span> 页</span>
+            <span class="text-gray-300">|</span>
+            <span><span class="font-semibold text-gray-700" id="slide-split-count">0</span> 页因内容溢出已分页</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 h-[calc(100vh-180px)]">
+          <!-- Left: slide list -->
+          <div class="col-span-1 bg-white rounded-xl border border-gray-200 overflow-y-auto">
+            <div class="px-4 py-3 border-b border-gray-200 bg-gray-50 sticky top-0">
+              <h3 class="font-semibold text-gray-900 text-sm">幻灯片列表</h3>
+            </div>
+            <div class="divide-y divide-gray-100" id="slide-list">
+              <div class="px-4 py-6 text-sm text-gray-400 text-center">运行管道后将展示幻灯片列表</div>
+            </div>
+          </div>
+
+          <!-- Right: preview -->
+          <div class="col-span-2 bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col">
+            <div class="px-4 py-3 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+              <h3 class="font-semibold text-gray-900 text-sm" id="slide-preview-title">幻灯片预览</h3>
+              <a href="#" id="slide-open-link" target="_blank" class="text-xs text-primary-700 hover:underline hidden">在新窗口打开 →</a>
+            </div>
+            <div class="flex-1 bg-gray-100 p-4 overflow-auto">
+              <div id="slide-preview-empty" class="text-sm text-gray-400 text-center pt-32">从左侧选择一个幻灯片预览</div>
+              <iframe id="slide-preview-frame" class="w-full h-full border-0 bg-white rounded shadow-sm hidden"></iframe>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION: Settings (T10, T14, T15) -->
+      <div id="section-settings" class="section-content p-6 hidden fade-in">
+        <div class="mb-6">
+          <h2 class="text-2xl font-bold text-gray-900">系统设置</h2>
+          <p class="text-gray-500 mt-1">发现规则配置、LLM 状态、权限和审计日志</p>
+        </div>
+
+        <!-- Finding Rules Config (T10) -->
+        <div class="bg-white rounded-xl border border-gray-200 p-5 mb-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-semibold text-gray-900">发现规则配置</h3>
+            <span class="text-xs text-gray-500" id="rules-source">finding_rules.json</span>
+          </div>
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th class="text-left px-4 py-2 font-medium text-gray-600">规则 ID</th>
+                <th class="text-left px-4 py-2 font-medium text-gray-600">标题</th>
+                <th class="text-left px-4 py-2 font-medium text-gray-600">风险等级</th>
+                <th class="text-left px-4 py-2 font-medium text-gray-600">条件</th>
+                <th class="text-right px-4 py-2 font-medium text-gray-600">默认阈值</th>
+                <th class="text-left px-4 py-2 font-medium text-gray-600">类型覆盖</th>
+                <th class="text-center px-4 py-2 font-medium text-gray-600">启用</th>
+              </tr>
+            </thead>
+            <tbody id="rules-table-body">
+              <tr><td colspan="7" class="px-4 py-6 text-center text-gray-400 text-sm">尚未加载规则配置</td></tr>
+            </tbody>
+          </table>
+          <p class="text-xs text-gray-400 mt-3">编辑 <code class="bg-gray-100 px-1 py-0.5 rounded">gpdd_os/finding_rules.json</code> 后重新运行 findings 步骤即可生效</p>
+        </div>
+
+        <!-- LLM Client Status (T14) -->
+        <div class="bg-white rounded-xl border border-gray-200 p-5 mb-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-semibold text-gray-900">LLM 客户端</h3>
+            <span class="badge bg-amber-50 text-amber-700">Mock 实现</span>
+          </div>
+          <div class="grid grid-cols-2 gap-4 text-sm">
+            <div>
+              <div class="text-gray-500 mb-1">已注册客户端</div>
+              <div class="font-mono text-xs text-gray-700" id="llm-clients">mock</div>
+            </div>
+            <div>
+              <div class="text-gray-500 mb-1">活跃客户端</div>
+              <div class="font-mono text-xs text-gray-700" id="llm-active">mock-v1</div>
+            </div>
+          </div>
+          <p class="text-xs text-gray-400 mt-3">通过 <code class="bg-gray-100 px-1 py-0.5 rounded">register_client(name, ClientClass)</code> 可注入 OpenAI / Anthropic 等真实后端</p>
+        </div>
+
+        <!-- Permission Matrix (T15) -->
+        <div class="bg-white rounded-xl border border-gray-200 p-5 mb-6">
+          <h3 class="font-semibold text-gray-900 mb-4">数据分级与角色权限</h3>
+          <div class="grid grid-cols-2 gap-6">
+            <div>
+              <div class="text-sm font-medium text-gray-700 mb-2">数据分级</div>
+              <div class="space-y-1 text-xs">
+                <div class="flex justify-between p-2 rounded bg-red-50"><span>绝密</span><span class="text-red-700">财务报表（资产负债/利润/现金流）</span></div>
+                <div class="flex justify-between p-2 rounded bg-orange-50"><span>机密</span><span class="text-orange-700">基金/项目/发现/审核决策</span></div>
+                <div class="flex justify-between p-2 rounded bg-blue-50"><span>内部</span><span class="text-blue-700">资料盘点、幻灯片计划</span></div>
+                <div class="flex justify-between p-2 rounded bg-gray-50"><span>公开</span><span class="text-gray-700">报告模板、章节结构</span></div>
+              </div>
+            </div>
+            <div>
+              <div class="text-sm font-medium text-gray-700 mb-2">角色权限</div>
+              <select id="role-select" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-2" onchange="renderRolePerms()">
+                <option value="管理员">管理员</option>
+                <option value="合伙人">合伙人</option>
+                <option value="项目经理" selected>项目经理</option>
+                <option value="分析师">分析师</option>
+                <option value="外部顾问">外部顾问</option>
+                <option value="观察者">观察者</option>
+              </select>
+              <div id="role-perms" class="text-xs space-y-1"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Audit Log (T15) -->
+        <div class="bg-white rounded-xl border border-gray-200 p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-semibold text-gray-900">操作审计日志</h3>
+            <span class="text-xs text-gray-500" id="audit-count">0 条记录</span>
+          </div>
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th class="text-left px-4 py-2 font-medium text-gray-600">时间</th>
+                <th class="text-left px-4 py-2 font-medium text-gray-600">用户</th>
+                <th class="text-left px-4 py-2 font-medium text-gray-600">操作</th>
+                <th class="text-left px-4 py-2 font-medium text-gray-600">资源</th>
+                <th class="text-left px-4 py-2 font-medium text-gray-600">分级</th>
+                <th class="text-left px-4 py-2 font-medium text-gray-600">结果</th>
+              </tr>
+            </thead>
+            <tbody id="audit-table-body">
+              <tr><td colspan="6" class="px-4 py-6 text-center text-gray-400 text-sm">暂无审计记录</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-6 right-6 bg-gray-900 text-white px-4 py-3 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+    <span id="toast-message"></span>
+  </div>
+
+  <script>
+    // ============ DATA SOURCE ============
+    // window.GPDD_DATA is injected by gpdd_os.dashboard_builder when generated from real pipeline outputs.
+    // When absent, we fall back to mock data so the dashboard remains demo-able.
+    const D = (typeof window.GPDD_DATA !== 'undefined') ? window.GPDD_DATA : null;
+
+    // ============ MOCK DATA (fallback) ============
+    const mockFilesData = [
+      { name: "尽调项目初步资料需求清单-0201.xlsx", bucket: "PPC与资料需求清单", size: 24576, status: "已解析", ppc: "PPC清单" },
+      { name: "01投资管理办法.pdf", bucket: "制度与治理文件", size: 102400, status: "待解析", ppc: "投资管理制度" },
+      { name: "投后管理制度.pdf", bucket: "制度与治理文件", size: 89000, status: "待解析", ppc: "投后管理制度" },
+      { name: "风控管理制度.pdf", bucket: "制度与治理文件", size: 76000, status: "待解析", ppc: "风控制度" },
+      { name: "北京创新工场_合伙协议.pdf", bucket: "基金法律文件", size: 512000, status: "待解析", ppc: "合伙协议" },
+      { name: "基金运营报告-2025Q4.pptx", bucket: "基金运营资料", size: 204800, status: "待解析", ppc: "基金运营报告" },
+      { name: "财报-管理人-202512.xlsx", bucket: "财务资料", size: 45056, status: "待解析", ppc: "管理人财务报表" },
+      { name: "财报-基金-202512.xlsx", bucket: "财务资料", size: 38912, status: "待解析", ppc: "基金财务报表" },
+      { name: "审计报告-2024.pdf", bucket: "财务资料", size: 1024000, status: "待解析", ppc: "审计报告" },
+      { name: "科目余额表-2025.xlsx", bucket: "财务资料", size: 32768, status: "待解析", ppc: "科目余额表" },
+      { name: "资本账户底稿.xlsx", bucket: "基金法律文件", size: 28672, status: "待解析", ppc: "资本账户" },
+      { name: "数据依据.xlsx", bucket: "财务资料", size: 56320, status: "已解析", ppc: "业绩数据" },
+      { name: "管理费计算明细.xlsx", bucket: "财务资料", size: 18432, status: "待解析", ppc: "管理费计算" },
+      { name: "退出回单-项目A.png", bucket: "项目交易证据", size: 153600, status: "待解析", ppc: "退出证据" },
+      { name: "股权转让协议-项目B.pdf", bucket: "项目交易证据", size: 307200, status: "待解析", ppc: "交易协议" },
+      { name: "组织架构图.png", bucket: "管理人基础资料", size: 204800, status: "待解析", ppc: "组织架构" },
+      { name: "核心成员简历.pdf", bucket: "管理人基础资料", size: 256000, status: "待解析", ppc: "核心团队简历" },
+      { name: "薪酬结构表.xlsx", bucket: "管理人基础资料", size: 15360, status: "待解析", ppc: "薪酬结构" },
+    ];
+
+    const mockFundsData = [
+      { name: "创新工场人民币一期", committed: 150000, paidIn: 120000, invested: 98000, distributed: 35000, nav: 105000, dpi: 0.29, moc: 1.43, tvpi: 1.17 },
+      { name: "创新工场人民币二期", committed: 200000, paidIn: 160000, invested: 120000, distributed: 48000, nav: 145000, dpi: 0.30, moc: 1.61, tvpi: 1.21 },
+      { name: "创新工场美元基金", committed: 50000, paidIn: 45000, invested: 42000, distributed: 28000, nav: 38000, dpi: 0.62, moc: 1.48, tvpi: 1.47 },
+    ];
+
+    const mockProjectsData = [
+      { name: "某人工智能项目", fund: "创新工场人民币一期", invested: -12000, latest: 25000, distributed: 5000, status: "持有中" },
+      { name: "某半导体项目", fund: "创新工场人民币一期", invested: -8000, latest: 6000, distributed: 2000, status: "持有中" },
+      { name: "某企业服务", fund: "创新工场人民币二期", invested: -15000, latest: 18000, distributed: 0, status: "持有中" },
+      { name: "某消费品牌", fund: "创新工场人民币二期", invested: -10000, latest: 15000, distributed: 8000, status: "部分退出" },
+      { name: "某医疗科技", fund: "创新工场美元基金", invested: -5000, latest: 12000, distributed: 3000, status: "持有中" },
+      { name: "某自动驾驶", fund: "创新工场美元基金", invested: -8000, latest: 20000, distributed: 12000, status: "部分退出" },
+    ];
+
+    const mockFindingsData = [
+      { id: 1, title: "历史基金 DPI 偏低", level: "中", basis: "创新工场人民币一期 DPI 为 0.29，低于 0.50 的初步关注阈值。", recommendation: "建议进一步关注历史基金退出进度、未退出项目估值质量及后续退出计划。", section: "目标基金管理人投资情况", status: "待审阅", evidence: ["数据依据.xlsx: 在管基金业绩表", "基金运营报告-2025Q4.pptx"] },
+      { id: 2, title: "人民币二期 DPI 偏低", level: "中", basis: "创新工场人民币二期 DPI 为 0.30，低于 0.50 的初步关注阈值。", recommendation: "关注投资期结束后退出安排及储备项目质量。", section: "目标基金管理人投资情况", status: "待审阅", evidence: ["数据依据.xlsx: 在管基金业绩表"] },
+      { id: 3, title: "某半导体项目账面价值低于成本", level: "中", basis: "某半导体项目最新账面价值 6,000 万元，低于投资成本 8,000 万元，存在减值迹象。", recommendation: "要求管理人提供减值测试依据，确认是否已计提减值准备。", section: "目标基金管理人投资情况", status: "待审阅", evidence: ["数据依据.xlsx: 投资项目业绩表"] },
+    ];
+
+    const mockPPCData = [
+      { item: "投资管理制度", status: "已收到", files: ["01投资管理办法.pdf"] },
+      { item: "投后管理制度", status: "已收到", files: ["投后管理制度.pdf"] },
+      { item: "风控制度", status: "已收到", files: ["风控管理制度.pdf"] },
+      { item: "合伙协议", status: "已收到", files: ["北京创新工场_合伙协议.pdf"] },
+      { item: "基金运营报告", status: "已收到", files: ["基金运营报告-2025Q4.pptx"] },
+      { item: "管理人财务报表", status: "已收到", files: ["财报-管理人-202512.xlsx"] },
+      { item: "基金财务报表", status: "已收到", files: ["财报-基金-202512.xlsx"] },
+      { item: "审计报告", status: "已收到", files: ["审计报告-2024.pdf"] },
+      { item: "科目余额表", status: "已收到", files: ["科目余额表-2025.xlsx"] },
+      { item: "资本账户", status: "已收到", files: ["资本账户底稿.xlsx"] },
+      { item: "业绩数据", status: "已收到", files: ["数据依据.xlsx"] },
+      { item: "管理费计算", status: "已收到", files: ["管理费计算明细.xlsx"] },
+      { item: "退出证据", status: "已收到", files: ["退出回单-项目A.png"] },
+      { item: "交易协议", status: "已收到", files: ["股权转让协议-项目B.pdf"] },
+      { item: "组织架构", status: "已收到", files: ["组织架构图.png"] },
+      { item: "核心团队简历", status: "已收到", files: ["核心成员简历.pdf"] },
+      { item: "薪酬结构", status: "已收到", files: ["薪酬结构表.xlsx"] },
+      { item: "信息披露制度", status: "缺失", files: [] },
+      { item: "关联交易制度", status: "缺失", files: [] },
+      { item: "估值政策文件", status: "缺失", files: [] },
+    ];
+
+    const mockReportSectionsData = [
+      { id: "S1", title: "报告摘要", status: "骨架", progress: 0 },
+      { id: "S2", title: "交易背景", status: "骨架", progress: 0 },
+      { id: "S3", title: "目标基金管理人基本情况", status: "骨架", progress: 0 },
+      { id: "S4", title: "目标基金管理人投资情况", status: "部分填充", progress: 35 },
+      { id: "S5", title: "拟设立基金情况", status: "骨架", progress: 0 },
+      { id: "S6", title: "财务信息", status: "骨架", progress: 0 },
+      { id: "S7", title: "附录", status: "骨架", progress: 0 },
+    ];
+
+    // ============ DATA ACCESSORS ============
+    const mockFiles = (D && D.files) ? D.files : mockFilesData;
+    const mockFunds = (D && D.funds) ? D.funds : mockFundsData;
+    const mockProjects = (D && D.projects) ? D.projects : mockProjectsData;
+    const mockFindings = (D && D.findings) ? D.findings : mockFindingsData;
+    const mockPPC = (D && D.ppc) ? D.ppc : mockPPCData;
+    const reportSections = (D && D.report_sections) ? D.report_sections : mockReportSectionsData;
+    const financialData = (D && D.financials) ? D.financials : { balance_sheets: [], income_statements: [], cash_flows: [] };
+    const slidesData = (D && D.slides) ? D.slides : [];
+    const stepSummariesData = (D && D.step_summaries) ? D.step_summaries : {};
+    const findingRulesData = (D && D.finding_rules) ? D.finding_rules : [];
+    const auditEntriesData = (D && D.audit_entries) ? D.audit_entries : [];
+    const pipelineStatusData = (D && D.pipeline_status) ? D.pipeline_status : {};
+    const projectMetaData = (D && D.project_meta) ? D.project_meta : { project_name: '财务尽调', client_name: '创新工场' };
+    const rolePermsData = (D && D.role_permissions) ? D.role_permissions : {
+      "管理员": ["project.create", "project.delete", "data.read", "data.write", "report.approve", "audit.read", "user.manage"],
+      "合伙人": ["project.create", "data.read", "data.export", "report.approve", "audit.read"],
+      "项目经理": ["project.create", "data.read", "data.write", "report.create", "report.review"],
+      "分析师": ["project.read", "data.read", "data.write", "report.create"],
+      "外部顾问": ["project.read", "data.read", "report.read"],
+      "观察者": ["project.read", "report.read"]
+    };
+
+    // ============ STATE ============
+    let currentFilter = 'all';
+    let pipelineRan = false;
+
+    // ============ UTILS ============
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / 1048576).toFixed(1) + ' MB';
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 2500);
+    }
+
+    function showSection(sectionId, navEl) {
+      document.querySelectorAll('.section-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById('section-' + sectionId).classList.remove('hidden');
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      if (navEl) navEl.classList.add('active');
+    }
+
+    // ============ RENDER FUNCTIONS ============
+    function renderFiles() {
+      const tbody = document.getElementById('file-table-body');
+      const bucketFilter = document.getElementById('bucket-filter').value;
+      const search = document.getElementById('file-search').value.toLowerCase();
+
+      tbody.innerHTML = '';
+      mockFiles.filter(f => {
+        const matchBucket = !bucketFilter || f.bucket === bucketFilter;
+        const matchSearch = !search || f.name.toLowerCase().includes(search);
+        return matchBucket && matchSearch;
+      }).forEach(file => {
+        const tr = document.createElement('tr');
+        tr.className = 'table-row border-b border-gray-100';
+        const statusColors = {
+          '已解析': 'text-green-600 bg-green-50',
+          '已盘点': 'text-blue-600 bg-blue-50',
+          '待解析': 'text-gray-500 bg-gray-50',
+          '解析失败': 'text-red-600 bg-red-50',
+          '格式不支持': 'text-amber-700 bg-amber-50',
+        };
+        const statusColor = statusColors[file.status] || 'text-gray-500 bg-gray-50';
+        const ppcColor = file.ppc ? 'text-blue-600' : 'text-gray-400';
+        tr.innerHTML = `
+          <td class="px-4 py-3">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+              <span class="text-gray-900">${file.name}</span>
+            </div>
+          </td>
+          <td class="px-4 py-3"><span class="badge bg-gray-100 text-gray-600">${file.bucket}</span></td>
+          <td class="px-4 py-3 text-gray-500">${formatBytes(file.size)}</td>
+          <td class="px-4 py-3"><span class="badge ${statusColor}">${file.status}</span></td>
+          <td class="px-4 py-3"><span class="text-xs ${ppcColor}">${file.ppc || '-'}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('file-count').textContent = mockFiles.length;
+      const buckets = [...new Set(mockFiles.map(f => f.bucket))];
+      document.getElementById('bucket-count').textContent = buckets.length;
+    }
+
+    function renderPPC() {
+      const received = mockPPC.filter(p => p.status === '已收到').length;
+      const missing = mockPPC.filter(p => p.status === '缺失').length;
+      const unclear = mockPPC.filter(p => p.status === '不明确').length;
+
+      document.getElementById('ppc-received-count').textContent = received;
+      document.getElementById('ppc-missing-count').textContent = missing;
+      document.getElementById('ppc-unclear-count').textContent = unclear;
+      document.getElementById('ppc-status').textContent = missing > 0 ? `缺失 ${missing} 项` : '完整';
+      document.getElementById('ppc-status').className = missing > 0 ? 'badge bg-amber-50 text-amber-700' : 'badge bg-green-50 text-green-700';
+
+      // Update overview numbers
+      document.getElementById('ppc-received').textContent = received;
+      document.getElementById('ppc-total').textContent = mockPPC.length;
+      const pct = Math.round((received / mockPPC.length) * 100);
+      document.getElementById('progress-dataroom').style.width = pct + '%';
+      document.getElementById('progress-dataroom-text').textContent = pct + '%';
+    }
+
+    function renderFunds() {
+      const container = document.getElementById('fund-cards');
+      container.innerHTML = mockFunds.map(fund => `
+        <div class="bg-white rounded-xl border border-gray-200 p-4 card-hover">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-medium text-gray-900">${fund.name}</span>
+            <span class="badge bg-blue-50 text-blue-700">${fund.committed >= 10000 ? (fund.committed/10000).toFixed(1) + '亿' : fund.committed + '万'}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-sm mt-3">
+            <div><span class="text-gray-400">DPI</span><div class="font-semibold ${fund.dpi < 0.5 ? 'text-amber-600' : 'text-gray-900'}">${fund.dpi.toFixed(2)}</div></div>
+            <div><span class="text-gray-400">MOC</span><div class="font-semibold text-gray-900">${fund.moc.toFixed(2)}</div></div>
+            <div><span class="text-gray-400">TVPI</span><div class="font-semibold text-gray-900">${fund.tvpi.toFixed(2)}</div></div>
+            <div><span class="text-gray-400">已投/实缴</span><div class="font-semibold text-gray-900">${(fund.invested/fund.paidIn*100).toFixed(0)}%</div></div>
+          </div>
+        </div>
+      `).join('');
+
+      const tbody = document.getElementById('fund-table-body');
+      tbody.innerHTML = mockFunds.map(fund => `
+        <tr class="table-row border-b border-gray-100">
+          <td class="px-4 py-3 font-medium text-gray-900">${fund.name}</td>
+          <td class="px-4 py-3 text-right">${(fund.committed/10000).toFixed(1)}亿</td>
+          <td class="px-4 py-3 text-right">${(fund.paidIn/10000).toFixed(1)}亿</td>
+          <td class="px-4 py-3 text-right">${(fund.invested/10000).toFixed(1)}亿</td>
+          <td class="px-4 py-3 text-right">${(fund.distributed/10000).toFixed(1)}亿</td>
+          <td class="px-4 py-3 text-right">${(fund.nav/10000).toFixed(1)}亿</td>
+          <td class="px-4 py-3 text-right ${fund.dpi < 0.5 ? 'text-amber-600 font-semibold' : ''}">${fund.dpi.toFixed(2)}</td>
+          <td class="px-4 py-3 text-right">${fund.moc.toFixed(2)}</td>
+          <td class="px-4 py-3 text-right">${fund.tvpi.toFixed(2)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderProjects() {
+      const tbody = document.getElementById('project-table-body');
+      const search = document.getElementById('project-search')?.value?.toLowerCase() || '';
+      const fundFilter = document.getElementById('fund-filter')?.value || '';
+
+      tbody.innerHTML = '';
+      mockProjects.filter(p => {
+        const matchSearch = !search || p.name.toLowerCase().includes(search);
+        const matchFund = !fundFilter || p.fund === fundFilter;
+        return matchSearch && matchFund;
+      }).forEach(p => {
+        const moc = p.distributed && p.latest ? ((p.distributed + p.latest) / Math.abs(p.invested)).toFixed(2) : '-';
+        const statusColor = p.status === '部分退出' ? 'bg-blue-50 text-blue-700' : 'bg-green-50 text-green-700';
+        const tr = document.createElement('tr');
+        tr.className = 'table-row border-b border-gray-100';
+        tr.innerHTML = `
+          <td class="px-4 py-3 font-medium text-gray-900">${p.name}</td>
+          <td class="px-4 py-3 text-xs">${p.fund}</td>
+          <td class="px-4 py-3 text-right">${Math.abs(p.invested).toLocaleString()}</td>
+          <td class="px-4 py-3 text-right">${p.latest?.toLocaleString() || '-'}</td>
+          <td class="px-4 py-3 text-right font-medium">${moc}</td>
+          <td class="px-4 py-3"><span class="badge ${statusColor}">${p.status}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderFindings() {
+      const container = document.getElementById('findings-list');
+      const levelFilter = currentFilter;
+
+      container.innerHTML = '';
+      mockFindings.filter(f => levelFilter === 'all' || f.level === levelFilter).forEach(finding => {
+        const levelColors = { '高': 'bg-red-50 border-red-200 text-red-800', '中': 'bg-amber-50 border-amber-200 text-amber-800', '低': 'bg-blue-50 border-blue-200 text-blue-800' };
+        const div = document.createElement('div');
+        div.className = `rounded-xl border p-4 ${levelColors[finding.level] || 'bg-gray-50 border-gray-200'}`;
+        div.innerHTML = `
+          <div class="flex items-start justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <span class="badge ${finding.level === '高' ? 'bg-red-100 text-red-700' : finding.level === '中' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'}">${finding.level}风险</span>
+              <h4 class="font-semibold">${finding.title}</h4>
+            </div>
+            <div class="flex gap-1">
+              <button class="text-xs px-2 py-1 rounded bg-white/60 hover:bg-white border border-current/20" onclick="updateFinding(${finding.id}, '采纳')">采纳</button>
+              <button class="text-xs px-2 py-1 rounded bg-white/60 hover:bg-white border border-current/20" onclick="updateFinding(${finding.id}, '驳回')">驳回</button>
+              <button class="text-xs px-2 py-1 rounded bg-white/60 hover:bg-white border border-current/20" onclick="updateFinding(${finding.id}, '待补充')">待补充</button>
+            </div>
+          </div>
+          <p class="text-sm mb-2 opacity-90">${finding.basis}</p>
+          <div class="text-sm bg-white/50 rounded p-2 mb-2">
+            <span class="font-medium">建议：</span>${finding.recommendation}
+          </div>
+          <div class="flex items-center gap-3 text-xs opacity-70">
+            <span>章节：${finding.section}</span>
+            <span>证据：${finding.evidence.join(', ')}</span>
+            <span class="ml-auto">状态：${finding.status}</span>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+
+      // Update counts
+      document.getElementById('finding-count-display').textContent = mockFindings.length;
+      document.getElementById('finding-count-badge').textContent = mockFindings.length + ' 项';
+      document.getElementById('report-finding-count').textContent = mockFindings.length;
+
+      const badge = document.getElementById('nav-findings-badge');
+      if (mockFindings.length > 0) {
+        badge.classList.remove('hidden');
+        badge.textContent = mockFindings.length;
+      }
+    }
+
+    function renderCalculations() {
+      const tbody = document.getElementById('calc-detail-body');
+      tbody.innerHTML = '';
+      mockFunds.forEach(fund => {
+        const metrics = [
+          { name: 'DPI', provided: fund.dpi.toFixed(2), calculated: fund.dpi.toFixed(2), diff: '0.00' },
+          { name: 'MOC', provided: fund.moc.toFixed(2), calculated: fund.moc.toFixed(2), diff: '0.00' },
+          { name: 'TVPI', provided: fund.tvpi.toFixed(2), calculated: fund.tvpi.toFixed(2), diff: '0.00' },
+        ];
+        metrics.forEach((m, i) => {
+          const tr = document.createElement('tr');
+          tr.className = 'table-row border-b border-gray-100';
+          tr.innerHTML = `
+            <td class="px-4 py-3 ${i === 0 ? 'font-medium text-gray-900' : ''}">${i === 0 ? fund.name : ''}</td>
+            <td class="px-4 py-3 text-right">${m.name}</td>
+            <td class="px-4 py-3 text-right text-gray-600">${m.provided}</td>
+            <td class="px-4 py-3 text-right font-medium">${m.calculated}</td>
+            <td class="px-4 py-3 text-right ${parseFloat(m.diff) !== 0 ? 'text-amber-600' : 'text-green-600'}">${m.diff}</td>
+            <td class="px-4 py-3 text-center"><span class="badge bg-green-50 text-green-700">一致</span></td>
+          `;
+          tbody.appendChild(tr);
+        });
+      });
+    }
+
+    function renderReport() {
+      const container = document.getElementById('report-sections');
+      container.innerHTML = reportSections.map(section => {
+        const statusColors = { '骨架': 'bg-gray-100 text-gray-600', '部分填充': 'bg-amber-50 text-amber-700', '已完成': 'bg-green-50 text-green-700' };
+        return `
+          <div class="flex items-center gap-3 p-3 rounded-lg border border-gray-100 hover:bg-gray-50">
+            <span class="text-xs font-mono text-gray-400 w-8">${section.id}</span>
+            <div class="flex-1">
+              <div class="flex items-center gap-2">
+                <span class="font-medium text-sm">${section.title}</span>
+                <span class="badge ${statusColors[section.status]}">${section.status}</span>
+              </div>
+              <div class="w-full bg-gray-100 rounded-full h-1.5 mt-2">
+                <div class="bg-primary-500 h-1.5 rounded-full transition-all" style="width: ${section.progress}%"></div>
+              </div>
+            </div>
+            <button class="text-gray-400 hover:text-gray-600 p-1">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ============ INTERACTION ============
+    function filterFiles() {
+      renderFiles();
+    }
+
+    function filterProjects() {
+      renderProjects();
+    }
+
+    function filterFindings(level) {
+      currentFilter = level;
+      renderFindings();
+    }
+
+    function updateFinding(id, action) {
+      const finding = mockFindings.find(f => f.id === id);
+      if (finding) {
+        finding.status = action;
+        showToast(`已将「${finding.title}」标记为「${action}」`);
+        renderFindings();
+      }
+    }
+
+    function exportMarkdown() {
+      const markdown = `# GP 尽调报告骨架\n\n` + reportSections.map(s => `## ${s.title}\n\n- 待填充系统抽取事实、复算结果和人工确认发现。\n`).join('\n');
+
+      const blob = new Blob([markdown], { type: 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'report_outline.md';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已导出 Markdown 骨架');
+    }
+
+    function runFullPipeline() {
+      if (pipelineRan) {
+        showToast('全量分析已运行');
+        return;
+      }
+      pipelineRan = true;
+
+      // Simulate pipeline progress
+      const steps = ['step-1', 'step-2', 'step-3', 'step-4', 'step-5'];
+      const lines = ['line-1', 'line-2', 'line-3', 'line-4'];
+      let i = 0;
+
+      const interval = setInterval(() => {
+        if (i < steps.length) {
+          const el = document.getElementById(steps[i]);
+          el.querySelector('div').classList.remove('bg-gray-100', 'border-gray-200');
+          el.querySelector('div').classList.add('bg-green-100', 'border-green-500');
+          el.querySelector('svg').classList.remove('text-gray-400');
+          el.querySelector('svg').classList.add('text-green-600');
+
+          if (i > 0) {
+            document.getElementById(lines[i-1]).classList.remove('bg-gray-200');
+            document.getElementById(lines[i-1]).classList.add('bg-green-400');
+          }
+
+          const activities = [
+            '完成资料室盘点：18个文件已分类',
+            '完成PPC清单解析：17/20项已匹配',
+            '完成基金业绩复算：3支基金',
+            '完成风险发现检测：3项发现',
+            '生成报告骨架：7个章节'
+          ];
+          document.getElementById('activity-list').innerHTML = activities.slice(0, i+1).reverse().map(a =>
+            `<div class="flex items-center gap-3"><div class="w-2 h-2 rounded-full bg-green-500"></div><span>${a}</span></div>`
+          ).join('');
+
+          i++;
+        } else {
+          clearInterval(interval);
+          showToast('全量分析完成');
+          document.getElementById('todo-list').innerHTML = `
+            <div class="flex items-center justify-between p-2.5 rounded-lg bg-green-50 border border-green-200">
+              <span class="text-sm text-green-700">全量分析已完成</span>
+              <span class="badge bg-green-100 text-green-700">完成</span>
+            </div>
+          `;
+        }
+      }, 600);
+    }
+
+    // ============ NEW RENDER FUNCTIONS ============
+
+    // F2: Financial statements
+    function renderFinancials() {
+      const bs = financialData.balance_sheets || [];
+      const inc = financialData.income_statements || [];
+      const cf = financialData.cash_flows || [];
+
+      document.getElementById('bs-count').textContent = bs.length;
+      document.getElementById('is-count').textContent = inc.length;
+      document.getElementById('cf-count').textContent = cf.length;
+
+      const totalFin = bs.length + inc.length + cf.length;
+      const finBadge = document.getElementById('nav-financials-badge');
+      if (totalFin > 0) {
+        finBadge.classList.remove('hidden');
+        finBadge.textContent = totalFin;
+      }
+
+      const fmt = v => (v === null || v === undefined || v === '') ? '-' : Number(v).toLocaleString(undefined, {maximumFractionDigits: 0});
+
+      document.getElementById('bs-table-body').innerHTML = bs.length === 0
+        ? '<tr><td colspan="7" class="px-4 py-6 text-center text-gray-400 text-sm">暂无数据</td></tr>'
+        : bs.map(r => `
+          <tr class="table-row border-b border-gray-100">
+            <td class="px-4 py-3 font-medium text-gray-900">${r.entity_name || '-'}</td>
+            <td class="px-4 py-3 text-right">${fmt(r.total_assets)}</td>
+            <td class="px-4 py-3 text-right">${fmt(r.total_liabilities)}</td>
+            <td class="px-4 py-3 text-right">${fmt(r.owners_equity)}</td>
+            <td class="px-4 py-3 text-right">${fmt(r.current_assets)}</td>
+            <td class="px-4 py-3 text-right">${fmt(r.cash_and_equivalents)}</td>
+            <td class="px-4 py-3 text-xs text-gray-500">${r.source_file || '-'}</td>
+          </tr>`).join('');
+
+      document.getElementById('is-table-body').innerHTML = inc.length === 0
+        ? '<tr><td colspan="7" class="px-4 py-6 text-center text-gray-400 text-sm">暂无数据</td></tr>'
+        : inc.map(r => `
+          <tr class="table-row border-b border-gray-100">
+            <td class="px-4 py-3 font-medium text-gray-900">${r.entity_name || '-'}</td>
+            <td class="px-4 py-3 text-right">${fmt(r.revenue)}</td>
+            <td class="px-4 py-3 text-right">${fmt(r.cost_of_revenue)}</td>
+            <td class="px-4 py-3 text-right">${fmt(r.operating_income)}</td>
+            <td class="px-4 py-3 text-right font-semibold ${r.net_income < 0 ? 'text-red-600' : ''}">${fmt(r.net_income)}</td>
+            <td class="px-4 py-3 text-right">${fmt(r.management_fee_income)}</td>
+            <td class="px-4 py-3 text-xs text-gray-500">${r.source_file || '-'}</td>
+          </tr>`).join('');
+
+      document.getElementById('cf-table-body').innerHTML = cf.length === 0
+        ? '<tr><td colspan="6" class="px-4 py-6 text-center text-gray-400 text-sm">暂无数据</td></tr>'
+        : cf.map(r => `
+          <tr class="table-row border-b border-gray-100">
+            <td class="px-4 py-3 font-medium text-gray-900">${r.entity_name || '-'}</td>
+            <td class="px-4 py-3 text-right">${fmt(r.operating_cash_flow)}</td>
+            <td class="px-4 py-3 text-right">${fmt(r.investing_cash_flow)}</td>
+            <td class="px-4 py-3 text-right">${fmt(r.financing_cash_flow)}</td>
+            <td class="px-4 py-3 text-right">${fmt(r.net_cash_flow)}</td>
+            <td class="px-4 py-3 text-xs text-gray-500">${r.source_file || '-'}</td>
+          </tr>`).join('');
+    }
+
+    // F3: Slides
+    function renderSlides() {
+      const list = document.getElementById('slide-list');
+      document.getElementById('slide-total-count').textContent = slidesData.length;
+      document.getElementById('slide-split-count').textContent = slidesData.filter(s => s.overflow_status === 'split').length;
+
+      const slideBadge = document.getElementById('nav-slides-badge');
+      if (slidesData.length > 0) {
+        slideBadge.classList.remove('hidden');
+        slideBadge.textContent = slidesData.length;
+      }
+
+      if (slidesData.length === 0) {
+        list.innerHTML = '<div class="px-4 py-6 text-sm text-gray-400 text-center">运行管道后将展示幻灯片列表</div>';
+        return;
+      }
+
+      // Group by section
+      const groups = {};
+      slidesData.forEach(s => {
+        const key = s.section_name || s.section_id || '未分类';
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(s);
+      });
+
+      list.innerHTML = Object.entries(groups).map(([section, slides]) => `
+        <div class="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500 uppercase tracking-wider">${section}</div>
+        ${slides.map(s => `
+          <div class="px-4 py-2.5 hover:bg-gray-50 cursor-pointer slide-item" data-slide="${s.slide_id}" onclick="selectSlide('${s.slide_id}')">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-xs font-mono text-gray-400">${s.slide_id}</span>
+              <span class="badge ${s.overflow_status === 'split' ? 'bg-amber-50 text-amber-700' : 'bg-gray-100 text-gray-600'}">${s.overflow_status === 'split' ? '分页' : '单页'}</span>
+            </div>
+            <div class="text-sm text-gray-900 truncate">${s.title || '(无标题)'}</div>
+            <div class="text-xs text-gray-500 mt-1">${s.module_type || ''}</div>
+          </div>
+        `).join('')}
+      `).join('');
+    }
+
+    function selectSlide(slideId) {
+      const slide = slidesData.find(s => s.slide_id === slideId);
+      if (!slide) return;
+      document.querySelectorAll('.slide-item').forEach(el => el.classList.remove('bg-primary-50'));
+      document.querySelector(`[data-slide="${slideId}"]`)?.classList.add('bg-primary-50');
+      document.getElementById('slide-preview-title').textContent = slide.title || slideId;
+      document.getElementById('slide-preview-empty').classList.add('hidden');
+      const frame = document.getElementById('slide-preview-frame');
+      const link = document.getElementById('slide-open-link');
+      frame.classList.remove('hidden');
+      // Clear any prior content
+      frame.removeAttribute('src');
+      // Prefer inline HTML content (embedded by dashboard_builder), then file path, then inline template
+      if (slide.html_content) {
+        frame.srcdoc = slide.html_content;
+        link.classList.add('hidden');
+      } else if (slide.html_path) {
+        frame.src = slide.html_path;
+        link.href = slide.html_path;
+        link.classList.remove('hidden');
+      } else {
+        frame.srcdoc = inlineSlideHTML(slide);
+        link.classList.add('hidden');
+      }
+    }
+
+    function inlineSlideHTML(slide) {
+      const facts = (slide.facts || []).map(f => `<li style="margin:6px 0">${f}</li>`).join('');
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+        body{font-family:'Noto Sans SC',sans-serif;margin:0;background:#f5f5f5;padding:20px}
+        .slide{width:1920px;height:1080px;background:white;transform:scale(0.4);transform-origin:top left;position:absolute}
+        .bar{height:6px;width:100%;}
+        .title{background:#009CDE;color:white;padding:30px 40px;font-size:48px;font-weight:bold}
+        .takeaway{background:#F5F5F5;padding:20px 40px;font-size:24px;color:#333;border-left:6px solid #00A651}
+        .facts{padding:30px 40px;font-size:26px;color:#333}
+        .source{position:absolute;bottom:20px;left:40px;font-size:18px;color:#999}
+        .rsm{position:absolute;bottom:20px;right:40px;font-size:24px;color:#ccc;font-weight:bold}
+      </style></head><body><div class="slide">
+        <div class="bar" style="background:#4D4D4D"></div>
+        <div class="bar" style="background:#00A651"></div>
+        <div class="bar" style="background:#009CDE"></div>
+        <div class="title">${slide.title || ''}</div>
+        <div class="takeaway">${slide.takeaway || ''}</div>
+        <div class="facts"><ul>${facts}</ul></div>
+        <div class="source">${slide.source_note || '数据来源：项目资料室 · RSM 整理'}</div>
+        <div class="rsm">RSM</div>
+      </div></body></html>`;
+    }
+
+    // F4: Step summary
+    function renderStepSummary() {
+      const container = document.getElementById('step-summary-list');
+      const stepNames = {
+        scan: '资料盘点', extract: '内容抽取', calculate: '业绩复算',
+        validate: '数据校验', findings: '风险发现', middleware: '报告中间件',
+        plan_slides: '幻灯片生成', templates: '模板抽取', workbench: '审核台', export: '导出'
+      };
+      const steps = Object.keys(stepSummariesData);
+      if (steps.length === 0) {
+        container.innerHTML = '<div class="text-sm text-gray-400 col-span-2 p-3 border border-dashed border-gray-200 rounded-lg text-center">运行管道后将展示每个步骤的成功/失败/错误明细</div>';
+        document.getElementById('step-summary-meta').textContent = '尚未运行';
+        return;
+      }
+      const total = steps.reduce((sum, k) => sum + (stepSummariesData[k].total_items || 0), 0);
+      const totalFailed = steps.reduce((sum, k) => sum + (stepSummariesData[k].failed || 0), 0);
+      document.getElementById('step-summary-meta').textContent = `共处理 ${total} 项，失败 ${totalFailed} 项`;
+
+      container.innerHTML = steps.map(step => {
+        const s = stepSummariesData[step];
+        const failed = s.failed || 0;
+        const ok = s.succeeded || 0;
+        const total = s.total_items || (ok + failed);
+        const okPct = total > 0 ? (ok / total * 100).toFixed(0) : 0;
+        const dur = s.duration_seconds ? `${s.duration_seconds.toFixed(2)}s` : '';
+        return `
+          <div class="p-3 border border-gray-200 rounded-lg ${failed > 0 ? 'bg-amber-50' : ''}">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-medium text-sm">${stepNames[step] || step}</span>
+              <span class="text-xs text-gray-500">${dur}</span>
+            </div>
+            <div class="text-xs text-gray-500">总数 ${total} · <span class="text-green-700">成功 ${ok}</span> · <span class="${failed > 0 ? 'text-amber-700 font-semibold' : 'text-gray-400'}">失败 ${failed}</span></div>
+            <div class="w-full bg-gray-100 rounded-full h-1.5 mt-2">
+              <div class="bg-green-500 h-1.5 rounded-full" style="width: ${okPct}%"></div>
+            </div>
+            ${(s.errors && s.errors.length > 0) ? `
+              <details class="mt-2 text-xs">
+                <summary class="cursor-pointer text-amber-700">查看 ${s.errors.length} 条错误</summary>
+                <div class="mt-1 space-y-1 max-h-32 overflow-y-auto bg-white rounded p-2">
+                  ${s.errors.slice(0, 10).map(e => `<div class="border-b border-gray-100 pb-1"><span class="text-gray-400">${e.file || ''}</span> <span class="text-red-600">${e.error || e.type || ''}</span></div>`).join('')}
+                </div>
+              </details>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // F5: Management Fee
+    function calcManagementFee() {
+      const committed = parseFloat(document.getElementById('mf-committed').value) || 0;
+      const paidin = parseFloat(document.getElementById('mf-paidin').value) || 0;
+      const rate = (parseFloat(document.getElementById('mf-rate').value) || 0) / 100;
+      const stepdown = (parseFloat(document.getElementById('mf-stepdown').value) || 0) / 100;
+      const invPeriod = parseInt(document.getElementById('mf-invperiod').value) || 3;
+      const totalYears = parseInt(document.getElementById('mf-totalyears').value) || 7;
+
+      const tbody = document.getElementById('mf-schedule-body');
+      let total = 0;
+      const rows = [];
+      for (let year = 1; year <= totalYears; year++) {
+        const isInvest = year <= invPeriod;
+        const basisType = isInvest ? '认缴' : '实缴';
+        const basis = isInvest ? committed : paidin;
+        const currentRate = isInvest ? rate : Math.max(rate - stepdown * (year - invPeriod), 0);
+        const fee = basis * currentRate;
+        total += fee;
+        rows.push(`
+          <tr class="border-b border-gray-100 ${isInvest ? '' : 'bg-gray-50'}">
+            <td class="px-4 py-2">第 ${year} 年</td>
+            <td class="px-4 py-2"><span class="badge ${isInvest ? 'bg-blue-50 text-blue-700' : 'bg-gray-100 text-gray-600'}">${basisType}</span></td>
+            <td class="px-4 py-2 text-right">${basis.toLocaleString()}</td>
+            <td class="px-4 py-2 text-right">${(currentRate * 100).toFixed(2)}%</td>
+            <td class="px-4 py-2 text-right font-medium">${fee.toLocaleString(undefined, {maximumFractionDigits: 0})}</td>
+          </tr>
+        `);
+      }
+      tbody.innerHTML = rows.join('');
+      document.getElementById('mf-total').textContent = total.toLocaleString(undefined, {maximumFractionDigits: 0});
+    }
+
+    // F6: Audit log
+    function renderAuditLog() {
+      const tbody = document.getElementById('audit-table-body');
+      document.getElementById('audit-count').textContent = `${auditEntriesData.length} 条记录`;
+      if (auditEntriesData.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-gray-400 text-sm">暂无审计记录</td></tr>';
+        return;
+      }
+      const classColors = { '绝密': 'bg-red-50 text-red-700', '机密': 'bg-orange-50 text-orange-700', '内部': 'bg-blue-50 text-blue-700', '公开': 'bg-gray-100 text-gray-600' };
+      tbody.innerHTML = auditEntriesData.slice(-50).reverse().map(e => `
+        <tr class="border-b border-gray-100 text-xs">
+          <td class="px-4 py-2 text-gray-500 font-mono">${(e.timestamp || '').split('T').join(' ')}</td>
+          <td class="px-4 py-2">${e.user || ''}</td>
+          <td class="px-4 py-2 font-mono text-gray-700">${e.action || ''}</td>
+          <td class="px-4 py-2 text-gray-600">${e.resource || ''}</td>
+          <td class="px-4 py-2"><span class="badge ${classColors[e.classification] || 'bg-gray-100'}">${e.classification || '-'}</span></td>
+          <td class="px-4 py-2"><span class="badge ${e.result === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}">${e.result || '-'}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderRolePerms() {
+      const role = document.getElementById('role-select').value;
+      const perms = rolePermsData[role] || [];
+      document.getElementById('role-perms').innerHTML = perms.length === 0
+        ? '<div class="text-gray-400">该角色无权限</div>'
+        : perms.map(p => `<div class="flex items-center gap-2 p-1.5 bg-gray-50 rounded"><span class="w-1.5 h-1.5 rounded-full bg-green-500"></span><code class="font-mono">${p}</code></div>`).join('');
+    }
+
+    // F7: Finding rules
+    function renderFindingRules() {
+      const tbody = document.getElementById('rules-table-body');
+      if (findingRulesData.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-6 text-center text-gray-400 text-sm">尚未加载规则配置（运行管道或重新生成 dashboard）</td></tr>';
+        return;
+      }
+      tbody.innerHTML = findingRulesData.map(r => {
+        const overrides = r.overrides && Object.keys(r.overrides).length > 0
+          ? Object.entries(r.overrides).map(([k, v]) => `${k}:${v}`).join(', ')
+          : '-';
+        const levelColors = { '高': 'bg-red-50 text-red-700', '中': 'bg-amber-50 text-amber-700', '低': 'bg-blue-50 text-blue-700' };
+        return `
+          <tr class="border-b border-gray-100 text-xs">
+            <td class="px-4 py-2 font-mono">${r.rule_id || '-'}</td>
+            <td class="px-4 py-2">${r.title_template || '-'}</td>
+            <td class="px-4 py-2"><span class="badge ${levelColors[r.risk_level] || 'bg-gray-100'}">${r.risk_level || '-'}</span></td>
+            <td class="px-4 py-2 font-mono text-gray-600">${r.condition || '-'}</td>
+            <td class="px-4 py-2 text-right font-semibold">${r.default_threshold !== undefined ? r.default_threshold : '-'}</td>
+            <td class="px-4 py-2 text-xs text-gray-500">${overrides}</td>
+            <td class="px-4 py-2 text-center"><span class="badge ${r.enabled !== false ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'}">${r.enabled !== false ? '启用' : '禁用'}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ============ INIT ============
+    function applyProjectMeta() {
+      if (projectMetaData.client_name) document.getElementById('header-client').textContent = projectMetaData.client_name;
+      if (projectMetaData.project_name) document.getElementById('header-project').textContent = projectMetaData.project_name;
+      if (!D) document.getElementById('data-source-badge').classList.remove('hidden');
+
+      // Update sidebar pipeline status
+      const statusMap = {
+        completed: { txt: '已完成', cls: 'text-green-400' },
+        in_progress: { txt: '运行中', cls: 'text-amber-400' },
+        pending: { txt: '待运行', cls: 'text-gray-500' },
+      };
+      ['extract', 'calculate'].forEach(s => {
+        const status = pipelineStatusData[s] || 'pending';
+        const info = statusMap[status] || { txt: status, cls: 'text-gray-500' };
+        const el = document.getElementById('status-' + s);
+        if (el) { el.textContent = info.txt; el.className = 'text-xs ' + info.cls; }
+      });
+      const slidesEl = document.getElementById('status-slides');
+      const slidesStatus = pipelineStatusData.plan_slides || pipelineStatusData.slides || 'pending';
+      if (slidesEl) {
+        const info = statusMap[slidesStatus] || { txt: slidesStatus, cls: 'text-gray-500' };
+        slidesEl.textContent = info.txt;
+        slidesEl.className = 'text-xs ' + info.cls;
+      }
+    }
+
+    function init() {
+      // Apply project metadata
+      applyProjectMeta();
+
+      // Populate bucket filter
+      const bucketSelect = document.getElementById('bucket-filter');
+      const buckets = [...new Set(mockFiles.map(f => f.bucket))];
+      buckets.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b;
+        opt.textContent = b;
+        bucketSelect.appendChild(opt);
+      });
+
+      // Populate fund filter
+      const fundSelect = document.getElementById('fund-filter');
+      const funds = [...new Set(mockProjects.map(p => p.fund))];
+      funds.forEach(f => {
+        const opt = document.createElement('option');
+        opt.value = f;
+        opt.textContent = f;
+        fundSelect.appendChild(opt);
+      });
+
+      // Show dataroom badge
+      document.getElementById('nav-dataroom-badge').classList.remove('hidden');
+      document.getElementById('nav-dataroom-badge').textContent = mockFiles.length;
+
+      renderFiles();
+      renderPPC();
+      renderFunds();
+      renderProjects();
+      renderFindings();
+      renderCalculations();
+      renderReport();
+      // New sections
+      renderFinancials();
+      renderSlides();
+      renderStepSummary();
+      renderAuditLog();
+      renderRolePerms();
+      renderFindingRules();
+      calcManagementFee();
+    }
+
+    init();
+  </script>
+</body>
+</html>

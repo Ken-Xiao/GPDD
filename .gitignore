@@ -1,0 +1,49 @@
+# Python bytecode and caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.pytest_cache/
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ============ Project-specific exclusions ============
+
+# Specific due diligence case files (real client data — never publish)
+*尽职调查报告*.pptx
+*尽调报告*.pptx
+*尽职调查问卷*.docx
+*尽调*.pptx
+财务尽调*/
+
+# Demo dashboards built from real case data
+gpdd-dashboard-demo.html
+
+# Output directories — contain extracted records from real cases
+outputs/
+projects/
+
+# Internal planning notes (not for public repo)
+.planning/
+.active_plan
+
+# Case-specific review reports
+GPDD系统计划Review报告.md
+GPDD系统提升方案.md
+
+# Test fixtures with sensitive data
+tests/fixtures/real_*/
